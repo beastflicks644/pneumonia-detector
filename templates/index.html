@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pneumonia Detector</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .card {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 40px;
+      width: 420px;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    h1 { font-size: 24px; margin-bottom: 8px; }
+    p  { color: #94a3b8; margin-bottom: 20px; }
+    .upload-box {
+      border: 2px dashed #334155;
+      border-radius: 12px;
+      padding: 30px;
+      cursor: pointer;
+      margin-bottom: 20px;
+      transition: border-color 0.2s;
+    }
+    .upload-box:hover { border-color: #6366f1; }
+    #preview { width: 100%; border-radius: 8px; margin-bottom: 10px; }
+    button {
+      background: #6366f1;
+      color: white;
+      border: none;
+      padding: 12px 32px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      width: 100%;
+      margin-bottom: 16px;
+    }
+    button:hover { background: #4f46e5; }
+    #loader { color: #94a3b8; margin: 10px 0; }
+    #resultBox {
+      background: #0f172a;
+      border-radius: 10px;
+      padding: 20px;
+      margin-top: 10px;
+    }
+    #resultText { font-size: 22px; font-weight: bold; margin-bottom: 6px; }
+    #confidenceText { color: #94a3b8; }
+    .pneumonia { color: #f87171; }
+    .normal    { color: #4ade80; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🫁 Pneumonia Detector</h1>
+    <p>Upload a chest X-ray to analyze</p>
+
+    <div class="upload-box" id="uploadBox">
+      <input type="file" id="xrayInput" accept="image/*" hidden />
+      <img id="preview" src="" alt="" hidden />
+      <p id="uploadText">Click to select an X-ray image</p>
+    </div>
+
+    <button onclick="predict()">Analyze X-Ray</button>
+
+    <div id="loader" hidden>⏳ Analyzing...</div>
+
+    <div id="resultBox" hidden>
+      <p id="resultText"></p>
+      <p id="confidenceText"></p>
+    </div>
+  </div>
+
+  <script>
+    const input = document.getElementById('xrayInput');
+    const uploadBox = document.getElementById('uploadBox');
+
+    uploadBox.addEventListener('click', () => input.click());
+
+    input.addEventListener('change', () => {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const preview = document.getElementById('preview');
+        preview.src = e.target.result;
+        preview.hidden = false;
+        document.getElementById('uploadText').hidden = true;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    async function predict() {
+      const file = input.files[0];
+      if (!file) { alert('Please select an X-ray image first'); return; }
+
+      document.getElementById('loader').hidden = false;
+      document.getElementById('resultBox').hidden = true;
+
+      const formData = new FormData();
+      formData.append('xray', file);
+
+      try {
+        const res  = await fetch('/predict', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        const resultText     = document.getElementById('resultText');
+        const confidenceText = document.getElementById('confidenceText');
+
+        resultText.textContent     = `Result: ${data.result}`;
+        confidenceText.textContent = `Confidence: ${data.confidence}`;
+        resultText.className = data.result === 'PNEUMONIA' ? 'pneumonia' : 'normal';
+
+        document.getElementById('resultBox').hidden = false;
+      } catch (err) {
+        alert('Something went wrong!');
+      } finally {
+        document.getElementById('loader').hidden = true;
+      }
+    }
+  </script>
+</body>
+</html>
